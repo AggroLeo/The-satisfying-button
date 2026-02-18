@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Satisfying Button</title>
+<style>
+  body {
+    font-family: monospace;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100vh;
+    margin: 0;
+    background: #f0f0f0;
+    overflow: hidden;
+    cursor: default;
+    transition: transform 0.05s;
+  }
+
+  h1 {
+    margin-bottom: 20px;
+    color: #333;
+  }
+
+  #satisfyingBtn {
+    background: linear-gradient(to bottom, #ff4c4c, #b30000);
+    border: none;
+    border-radius: 16px;
+    box-shadow: 0 7px #800;
+    color: white;
+    font-size: 20px;
+    padding: 20px 40px;
+    cursor: pointer;
+    transition: all 0.1s ease;
+  }
+
+  #satisfyingBtn:active {
+    transform: translateY(5px);
+    box-shadow: 0 2px #800;
+  }
+
+  .popup {
+    position: absolute;
+    background: white;
+    padding: 14px 18px;
+    border-radius: 8px;
+    box-shadow: 0 0 12px rgba(0,0,0,0.35);
+    min-width: 200px;
+    z-index: 9999;
+    user-select: none;
+    text-align: center;
+    animation: fadeIn 0.3s ease;
+  }
+
+  .close {
+    position: absolute;
+    top: 4px;
+    right: 6px;
+    background: #ff3b3b;
+    color: white;
+    border: none;
+    border-radius: 50%;
+    width: 20px;
+    height: 20px;
+    font-size: 14px;
+    cursor: not-allowed;
+    opacity: 0.7;
+  }
+
+  .data {
+    font-size: 14px;
+    word-break: break-all;
+  }
+
+  #warning {
+    position: fixed;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    background: red;
+    color: white;
+    font-weight: bold;
+    font-size: 18px;
+    padding: 10px 20px;
+    border-radius: 0 0 8px 8px;
+    display: none;
+    z-index: 10000;
+    text-align: center;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: scale(0.8); }
+    to { opacity: 1; transform: scale(1); }
+  }
+</style>
+</head>
+<body>
+
+<div id="warning">⚠ SYSTEM WARNING! ⚠</div>
+
+<h1>The Satisfying Button</h1>
+<button id="satisfyingBtn">Click Me</button>
+
+<script>
+let clicks = 0;
+const popups = [];
+let mouseX = window.innerWidth / 2;
+let mouseY = window.innerHeight / 2;
+let popupInterval;
+const clickSound = new Audio("https://www.soundjay.com/buttons/sounds/button-16.mp3");
+const warning = document.getElementById("warning");
+
+// Track mouse
+document.addEventListener("mousemove", e => {
+  mouseX = e.clientX;
+  mouseY = e.clientY;
+});
+
+// Random string generator
+function randomString(length = 24) {
+  const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*()_+-={}[]<>?";
+  let result = "";
+  for (let i = 0; i < length; i++) {
+    result += chars[Math.floor(Math.random() * chars.length)];
+  }
+  return result;
+}
+
+// Screen shake
+function shakeScreen() {
+  const intensity = 10;
+  const x = (Math.random() - 0.5) * intensity;
+  const y = (Math.random() - 0.5) * intensity;
+  document.body.style.transform = `translate(${x}px, ${y}px)`;
+  setTimeout(() => { document.body.style.transform = ""; }, 50);
+}
+
+// Create popup
+function createPopup() {
+  const popup = document.createElement("div");
+  popup.className = "popup";
+
+  popup.innerHTML = `
+    <button class="close">×</button>
+    <div class="data">${randomString(32)}</div>
+  `;
+
+  let x = Math.random() * (window.innerWidth - 220);
+  let y = Math.random() * (window.innerHeight - 120);
+
+  popup.style.left = x + "px";
+  popup.style.top = y + "px";
+
+  document.body.appendChild(popup);
+  popups.push({ el: popup, x, y });
+
+  // Disable close button
+  popup.querySelector(".close").addEventListener("click", e => e.preventDefault());
+
+  shakeScreen();
+  warning.style.display = "block";
+  setTimeout(() => warning.style.display = "none", 700);
+}
+
+// Animate popups chasing mouse
+function animate() {
+  popups.forEach(p => {
+    p.x += (mouseX - p.x) * 0.03;
+    p.y += (mouseY - p.y) * 0.03;
+
+    p.x = Math.max(0, Math.min(p.x, window.innerWidth - 220));
+    p.y = Math.max(0, Math.min(p.y, window.innerHeight - 120));
+
+    p.el.style.left = p.x + "px";
+    p.el.style.top = p.y + "px";
+
+    p.el.querySelector(".data").textContent = randomString(28);
+  });
+  requestAnimationFrame(animate);
+}
+animate();
+
+// Reset everything after 10 minutes
+function resetChaos() {
+  clearInterval(popupInterval);
+  popups.forEach(p => p.el.remove());
+  popups.length = 0;
+  const btn = document.getElementById("satisfyingBtn");
+  btn.disabled = false;
+  btn.style.cursor = "pointer";
+  clicks = 0;
+}
+
+// Satisfying button click
+document.getElementById("satisfyingBtn").addEventListener("click", () => {
+  clickSound.currentTime = 0;
+  clickSound.play();
+
+  clicks++;
+  if (clicks === 3) {
+    // Start infinite popups
+    popupInterval = setInterval(createPopup, 400);
+    const btn = document.getElementById("satisfyingBtn");
+    btn.disabled = true;
+    btn.style.cursor = "default";
+
+    // Set 10-minute timer (10 * 60 * 1000 ms)
+    setTimeout(resetChaos, 10 * 60 * 1000);
+  }
+});
+
+// Prevent some keyboard shortcuts
+document.addEventListener("keydown", function(e) {
+  if ((e.altKey && e.key === "F4") || 
+      (e.ctrlKey && e.key.toLowerCase() === "w") || 
+      (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "i")) {
+    e.preventDefault();
+    warning.style.display = "block";
+    setTimeout(() => warning.style.display = "none", 700);
+  }
+});
+</script>
+
+</body>
+</html>
